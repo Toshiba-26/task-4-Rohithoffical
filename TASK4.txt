@@ -1,0 +1,77 @@
+#!/bin/bash
+
+# ----------- PCI-DSS Log Cleanup Script ------------
+
+LOG_DIR="/var/log"   # You can modify path here
+
+# Must be run as root
+if [ "$EUID" -ne 0 ]; then
+    echo "ERROR: This script must be run as root."
+    exit 1
+fi
+
+# Create a test file at /
+TEST_FILE="/pci_cleanup_test.txt"
+
+echo "[INFO] Creating test file: $TEST_FILE"
+touch "$TEST_FILE"
+chmod 777 "$TEST_FILE"
+echo "Linux kernel version debug message" > "$TEST_FILE"
+
+echo "[INFO] Test file created with sample content."
+
+# ----------- Step 1: Preview matching files -----------
+echo
+echo "=========================================="
+echo " PCI-DSS LOG PREVIEW (case-insensitive)"
+echo " Searching for: 'Linux' "
+echo " Directory: $LOG_DIR"
+echo "=========================================="
+
+MATCHED_FILES=$(grep -lir "Linux" "$LOG_DIR" 2>/dev/null)
+
+if [ -z "$MATCHED_FILES" ]; then
+    echo "No files found or limited output for safety."
+    exit 0
+fi
+
+# Display matched files
+echo "$MATCHED_FILES"
+echo
+
+# ----------- Step 2: Confirm deletion -----------
+echo "Do you want to delete ALL matched regular files? (yes/no)"
+read answer
+
+if [ "$answer" != "yes" ]; then
+    echo "Operation cancelled. No files deleted."
+    exit 0
+fi
+
+# ----------- Step 3: Delete only regular files -----------
+echo
+echo "[INFO] Deleting matched files..."
+
+while IFS= read -r file; do
+    if [ -f "$file" ]; then   # Ensure it is a REGULAR file
+        rm -f "$file"
+        echo "[DELETED] $file"
+    else
+        echo "[SKIPPED] $file (not a regular file)"
+    fi
+done <<< "$MATCHED_FILES"
+
+echo
+echo "=========================================="
+echo " Cleanup Completed Successfully"
+echo "=========================================="
+
+
+1.Create the script
+     nano pci_cleanup.sh
+
+2.Make executable
+chmod +x pci_cleanup.sh
+
+3.Run as root
+sudo ./pci_cleanup.sh
